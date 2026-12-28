@@ -57,6 +57,18 @@ test('キーの不備は送信前に止める', async () => {
   await assert.rejects(decide('gemini', { ...params('gemini'), key: 'ひよこ' }, { fetchFn: never }), (e) => e.kind === 'key');
 });
 
+test('返事が読めなくてもサーバーに届くなら、キーの確認を促す', async () => {
+  const calls = [];
+  const noCors = async (_, init) => {
+    calls.push(init);
+    if (init.mode !== 'no-cors') throw new TypeError('Failed to fetch');
+    return {};
+  };
+  await assert.rejects(decide('openai', params('openai'), { fetchFn: noCors }), (e) => e.kind === 'key');
+  assert.equal(calls[1].headers, undefined, '確認の通信にキーを付けない');
+  assert.equal(calls[1].body, undefined);
+});
+
 test('時間切れと通信失敗', async () => {
   const hang = (_, { signal }) => new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason)));
   await assert.rejects(decide('gemini', params('gemini'), { timeout: 10, fetchFn: hang }), (e) => e.kind === 'timeout');

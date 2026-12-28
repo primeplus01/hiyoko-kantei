@@ -136,6 +136,19 @@ export function explainHttpError(provider, status, json) {
   return new ApiError('request', `${name}がリクエストを受け付けませんでした。`, detail);
 }
 
+/**
+ * サーバーまで届くかだけを調べる（キーも写真も送らない）。
+ * OpenAIは無効なキーへの401応答にCORSヘッダーを付けないため、ブラウザでは通信失敗と区別がつかない。
+ */
+async function reachable(url, fetchFn) {
+  try {
+    await fetchFn(url, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function decide(provider, params, { timeout = 60000, fetchFn = fetch } = {}) {
   const key = (params.key ?? '').trim();
   if (!key) throw new ApiError('key', 'APIキーが設定されていません。');
@@ -164,6 +177,9 @@ export async function decide(provider, params, { timeout = 60000, fetchFn = fetc
     await new Promise((r) => setTimeout(r)); // 違反イベントの到着を待つ
     if (blocked) {
       throw new ApiError('blocked', 'このプレビュー環境では外部のAPIに接続できません。アプリ本体を開いて鑑定してください。');
+    }
+    if (await reachable(url, fetchFn)) {
+      throw new ApiError('key', `${PROVIDERS[provider].maker}から返事を受け取れませんでした。APIキーが間違っている可能性が高いので、確認してください。`, String(e?.message ?? e));
     }
     throw new ApiError('network', '通信できませんでした。インターネット接続を確認してください。', String(e?.message ?? e));
   } finally {
