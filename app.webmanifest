@@ -1,0 +1,9 @@
+{
+  "name": "ひよこ鑑定所",
+  "short_name": "ひよこ鑑定所",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffc933",
+  "theme_color": "#ffc933",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
